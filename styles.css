@@ -40,7 +40,7 @@ button,select,input{font:inherit;color:inherit}
 .timer.low{color:var(--bad)}
 .prog{color:var(--muted);font-size:14px}
 .wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
 .qhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .qlabel{font-family:var(--display);font-size:14px;color:var(--muted)}
@@ -110,8 +110,7 @@ table.pbq{width:100%;border-collapse:collapse;margin:8px 0}
 .ropts li{padding:4px 0;border-top:1px solid var(--line)}
 .ropts li:first-child{border-top:0}
 .mk{display:inline-block;margin-left:8px;padding:0 8px;border-radius:10px;background:var(--flag);color:#fff;font-size:12px;font-weight:600}
-body{padding-bottom:64px}
-.themebtn{position:fixed;left:12px;bottom:12px;z-index:30;padding:6px 12px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.themebtn{display:block;margin:0 auto 24px;padding:6px 12px;font-size:13px}
 .calc{position:fixed;right:16px;bottom:16px;z-index:20;width:min(272px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px}
 .calc[hidden]{display:none}
 .calc .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -161,4 +160,43 @@ body{padding-bottom:64px}
 .chart .pt:hover .dot,.chart .pt:focus .dot{r:6px}
 .chart .pt:focus{outline:none}
 .chart .pt:focus .dot{stroke:var(--ink)}
+/* layout refinements */
+.card{min-width:0}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-top:16px}
+.modes .rev{display:flex;flex-direction:column;margin:0}
+.modes .rev .row{margin-top:auto!important;padding-top:10px}
+.rev .st{color:var(--muted)}
+@media (min-width:861px){
+  .nav{position:sticky;top:78px;max-height:calc(100vh - 94px);overflow-y:auto;scrollbar-width:thin;padding:16px 12px 16px 16px}
+  .nav .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .wrap{padding:10px}
+  .card{padding:14px}
+  .intro h1{font-size:23px}
+  .bar{padding:8px 10px;gap:6px}
+  .bar .brand{font-size:14px}
+  .bar .meta{width:100%;gap:8px;flex-wrap:nowrap}
+  .bar .prog{font-size:12px;line-height:1.2}
+  .bar .timer{font-size:16px;margin-right:auto}
+  .bar .btn{padding:6px 9px;font-size:13px;white-space:nowrap}
+  .qrow{flex-wrap:wrap}
+  .pbq:has(select) thead{display:none}
+  .pbq:has(td[data-label] select),.pbq:has(td[data-label] select) tbody,.pbq:has(td select) tr,.pbq:has(td select) td{display:block;width:100%}
+  .pbq:has(td select) tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .pbq:has(td select) td{border:0;padding:3px 0}
+  .pbq td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:600;color:var(--muted)}
+  .dom{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:12px 0}
+  .dom .track{grid-column:1/-1;grid-row:2}
+  .dom .v{grid-column:2;grid-row:1}
+  .histlist thead{display:none}
+  .histlist,.histlist tbody{display:block}
+  .histlist tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;border-bottom:1px solid var(--line);padding:10px 0}
+  .histlist td{border:0;padding:0}
+  .histlist td:first-child,.histlist td:last-child{width:100%}
+  .histlist td:first-child{font-weight:600}
+  .histlist td:nth-child(4)::before{content:"Questions ";color:var(--muted)}
+  .histlist td:nth-child(5)::before{content:"PBQ ";color:var(--muted)}
+  .histlist td:last-child{margin-top:4px}
+}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .5s}}

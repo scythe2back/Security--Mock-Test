@@ -298,13 +298,13 @@ function labState(id){
   return LST[id];
 }
 function labsHubHtml(){
-  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:860px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button></div>'+
-   '<h1 style="font-size:26px;margin-bottom:6px">Simulation labs</h1><p style="color:var(--muted);margin:0 0 12px">Hands-on practice with the hardware, software and tools in the SY0-701 list. Each lab checks your work and explains the answers.</p>';
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:860px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button></div>'+
+   '<h1 style="font-size:26px;margin-bottom:6px">Simulation labs</h1><p style="color:var(--muted);margin:0 0 12px">Hands-on practice with the hardware, software and tools in the SY0-701 list. Each lab checks your work and explains the answers.</p><div class="modes">';
   LABS.forEach(function(l){
     var b=(P.labs&&P.labs[l.id])?P.labs[l.id]:null;
     h+='<div class="rev"><div class="st">'+esc({terminal:"Terminal",explorer:"Analysis",form:"Configuration",code:"Code review"}[l.type])+'</div><div class="q">'+esc(l.title)+'</div><p class="why">Skills: '+esc(l.skill)+'</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="lab-open" data-lab="'+l.id+'">Open lab</button>'+(b?'<span class="note" style="align-self:center;margin:0">Best score: '+b.best+'%</span>':'')+'</div></div>';
   });
-  return h+'</div></div>';
+  return h+'</div></div></div>';
 }
 function labResultHtml(l,st){
   if(!st.checked||!st.res)return "";
@@ -358,7 +358,7 @@ function qTerm(t,row,lab){
 }
 function labHtml(){
   var l=LABMAP[S.lab], st=labState(S.lab);
-  return '<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card lab"><div class="seg" style="margin-top:0"><button class="btn" data-act="lab-back">All labs</button><button class="btn" data-act="home">Start page</button></div>'+
+  return '<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card lab"><div class="seg" style="margin-top:0"><button class="btn" data-act="lab-back">All labs</button><button class="btn" data-act="home">Start page</button></div>'+
    '<h1 style="font-size:24px;margin-bottom:2px">'+esc(l.title)+'</h1><p class="note" style="margin:0 0 8px">Skills: '+esc(l.skill)+'</p><p style="margin:0 0 12px">'+esc(l.intro)+'</p>'+
    labBodyHtml(l,st)+
    '<div class="row"><button class="btn primary" data-act="lab-check">Check my work</button><button class="btn" data-act="lab-reset">Reset lab</button></div>'+labResultHtml(l,st)+'</div></div>';
@@ -566,11 +566,13 @@ function render(){
   else if(S.screen==="progress") app.innerHTML=progressHtml();
   else app.innerHTML=resultsHtml();
   updateBar();
+  var nav=document.getElementById("nav"), cur=nav&&nav.querySelector(".nb.cur");
+  if(cur)nav.scrollTop=Math.max(0,cur.offsetTop-nav.offsetTop-nav.clientHeight/2);
   window.scrollTo(0,0);
 }
 function introHtml(){
   var nb=BANK.filter(function(b){return !b.h;}).length, hb=BANK.filter(function(b){return b.h;}).length, seen=(P.seen||[]).length;
-  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:820px"><div class="card intro">'+
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:820px"><div class="card intro">'+
    '<h1>Security+ SY0-701 practice exams</h1>'+
    '<p style="color:var(--muted);margin:0">Full-length, randomized practice exams aligned to the SY0-701 objectives. Every exam has '+(N_PBQ+N_MCQ)+' items: '+(N_PBQ-1)+' performance-based questions and 1 hands-on simulation lab first, then '+N_MCQ+' multiple-choice and multiple-answer questions, in '+EXAM_MINUTES+' minutes with a built-in calculator. Questions that say <b>Select TWO</b> or <b>Select THREE</b> need every correct choice.</p>';
   if(P.attempt){
@@ -582,21 +584,22 @@ function introHtml(){
     var warn=P.attempt&&S.confirmNew===mode;
     return '<div class="rev"><div class="st">'+tag+'</div><div class="q">'+title+'</div><p class="why">'+desc+'</p><div class="row" style="margin:6px 0 0"><button class="btn'+(warn?" warn":" primary")+'" data-act="startmode" data-mode="'+mode+'">'+(warn?"Click again to discard your saved attempt and start":btn)+'</button></div></div>';
   }
+  h+='<div class="modes">';
   h+=card("normal","Normal mode","Standard exam",'Drawn at random from '+nb+' questions and '+PBQ_POOL.length+' PBQs. Follows the official domain weights and mixes straightforward items with about 17 longer scenario questions, like the real exam.',"Start a normal exam");
   h+=card("hard","Hard mode","Gauntlet exam",'Drawn from '+hb+' long, deliberately vague scenario questions and '+PBQ_HARD.length+' evidence-based PBQs (logs, rule bases, headers, policies). Close answer choices and many Select TWO items. Results use lower pass bands.',"Start a hard exam");
   h+=card("list","Tools focus","Hardware and software list exam",'Only questions and PBQs about the official SY0-701 hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start a tools focus exam");
-  h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed multiple-choice practice with the explanation after each answer. Practise by domain, retry what you missed, or focus on your weakest areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Open study mode</button><button class="btn" data-act="study-weak">Practise weak areas</button></div></div>';
-  h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="progress">Progress charts</button><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
+  h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed multiple-choice practice with the explanation after each answer. Practise by domain, retry what you missed, or focus on your weakest areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Study mode</button><button class="btn" data-act="study-weak">Weak areas</button></div></div>';
+  h+='</div><div class="row" style="margin-top:12px"><button class="btn" data-act="progress">Progress charts</button><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
    '<p class="note">The draw favors questions you have not seen yet ('+seen+' seen so far). Flag any question and return to it from the question list. Results show your score by domain and explain every answer.</p>';
   h+='<p class="note" id="sync">'+esc(syncNoteText())+'</p></div></div>';
   return h;
 }
 function historyHtml(){
   var H=P.history||[];
-  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button><button class="btn" data-act="progress">Progress charts</button></div>'+
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button><button class="btn" data-act="progress">Progress charts</button></div>'+
    '<h1 style="font-size:26px;margin-bottom:4px">History</h1><p class="note" style="margin:0 0 10px">Your last '+Math.max(H.length,0)+' completed exams (up to 40 are kept). Open one to review every question with your answers and the explanations, or retake the same questions.</p>';
   if(!H.length) return h+'<p>No completed exams yet. Finish an exam and it will appear here.</p></div></div>';
-  h+='<div class="tscroll"><table class="hist"><thead><tr><th>Date</th><th>Mode</th><th>Exam</th><th>Questions</th><th>PBQ</th><th></th></tr></thead><tbody>';
+  h+='<div class="tscroll"><table class="hist histlist"><thead><tr><th>Date</th><th>Mode</th><th>Exam</th><th>Questions</th><th>PBQ</th><th></th></tr></thead><tbody>';
   H.forEach(function(a,n){
     var has=histAns(a);
     h+='<tr><td>'+esc(when(a.at))+'</td><td>'+esc(a.exam?modeLabel(a.exam):"")+'</td><td>'+(a.exam?'#'+esc(a.exam.seed):'')+'</td><td>'+a.mc+'/'+a.mcT+' ('+Math.round(100*a.mc/a.mcT)+'%)</td><td>'+a.pg+'/'+a.pgT+'</td><td style="white-space:nowrap">'+
@@ -663,8 +666,8 @@ function questionHtml(){
     h+='<div class="tscroll"><table class="pbq"><thead><tr>'+p.cols.map(function(c){return '<th scope="col">'+esc(c)+'</th>';}).join("")+'</tr></thead><tbody>';
     p.rows.forEach(function(r){
       h+='<tr><td>'+esc(r.label)+'</td>';
-      r.sels.forEach(function(s){
-        h+='<td><select data-sel="'+idx+'" aria-label="'+esc(r.label+(s.name?" "+s.name:""))+'"><option value="">Select…</option>';
+      r.sels.forEach(function(s,j){
+        h+='<td data-label="'+esc(p.cols[j+1]||"")+'"><select data-sel="'+idx+'" aria-label="'+esc(r.label+(s.name?" "+s.name:""))+'"><option value="">Select…</option>';
         s.opts.forEach(function(o,k){h+='<option value="'+k+'"'+(String(pa[idx])===String(k)?" selected":"")+'>'+esc(o)+'</option>';});
         h+='</select></td>'; idx++;
       });
@@ -692,7 +695,7 @@ function resultsHtml(){
   pbqRows+=labRowHtml();
   var pct=Math.round(100*mc/MCQ.length), ppct=Math.round(100*pg/PBQ_TOTAL), all=Math.round(100*(mc+pg)/(MCQ.length+PBQ_TOTAL));
   var hb=HARDM()?[75,60]:[84,70];var verdict=pct>=hb[0]?"Likely exam-ready":(pct>=hb[1]?"Close: review the weaker domains":"Needs more study before testing");
-  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button>'+(S.fromHist?'<button class="btn" data-act="history">Back to history</button>':'')+'</div><h1 style="font-size:26px">Results</h1><p class="note" style="margin:0 0 4px">Exam #'+(EXAM?EXAM.seed:"")+' · '+modeName()+'</p><div class="verdict">'+verdict+'</div>'+
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button>'+(S.fromHist?'<button class="btn" data-act="history">Back to history</button>':'')+'</div><h1 style="font-size:26px">Results</h1><p class="note" style="margin:0 0 4px">Exam #'+(EXAM?EXAM.seed:"")+' · '+modeName()+'</p><div class="verdict">'+verdict+'</div>'+
    '<p style="color:var(--muted);margin:0">The real exam is scored 100 to 900 with 750 to pass. That scale is not a percentage, so this label is a guide based on your multiple-choice score ('+(HARDM()?"75% and up, 60 to 74%, below 60%; the bands are lower because hard mode is intentionally harder than the real exam":"84% and up, 70 to 83%, below 70%")+').'+(ppct<70?' Your performance-based score is under 70%, so spend extra time on those question types.':'')+'</p>'+
    '<div class="stats"><div class="stat"><div class="n">'+mc+'/'+MCQ.length+'</div><div class="t">Multiple choice ('+pct+'%)</div></div>'+
    '<div class="stat"><div class="n">'+pg+'/'+PBQ_TOTAL+'</div><div class="t">PBQ selections ('+ppct+'%)</div></div>'+
@@ -918,7 +921,7 @@ function startStudy(ids){
   S.screen="study";render();
 }
 function pageHtml(inner){
-  return '<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card">'+inner+'</div></div>';
+  return '<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card">'+inner+'</div></div>';
 }
 function barRow(label,got,tot){
   var r=tot?got/tot:0;
