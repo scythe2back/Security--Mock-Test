@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security+ SY0-701 Practice Exams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="calc" class="calc" hidden tabindex="-1" role="dialog" aria-label="Calculator">
+  <div class="ch"><span>Calculator</span><button type="button" data-calc="close" aria-label="Close calculator">&times;</button></div>
+  <div class="cscreen"><div class="chist" id="chist"></div><div class="cdisp" id="cdisp">0</div></div>
+  <div class="ckeys">
+    <button type="button" data-calc="C">C</button><button type="button" data-calc="BS" aria-label="Backspace">&#9003;</button><button type="button" data-calc="SQRT" aria-label="Square root">&radic;</button><button type="button" data-calc="SQ" aria-label="Square">x&sup2;</button>
+    <button type="button" data-calc="INV" aria-label="Reciprocal">1/x</button><button type="button" data-calc="PCT">%</button><button type="button" data-calc="NEG" aria-label="Negate">&plusmn;</button><button type="button" class="op" data-calc="/" aria-label="Divide">&divide;</button>
+    <button type="button" data-calc="7">7</button><button type="button" data-calc="8">8</button><button type="button" data-calc="9">9</button><button type="button" class="op" data-calc="*" aria-label="Multiply">&times;</button>
+    <button type="button" data-calc="4">4</button><button type="button" data-calc="5">5</button><button type="button" data-calc="6">6</button><button type="button" class="op" data-calc="-" aria-label="Subtract">&minus;</button>
+    <button type="button" data-calc="1">1</button><button type="button" data-calc="2">2</button><button type="button" data-calc="3">3</button><button type="button" class="op" data-calc="+" aria-label="Add">+</button>
+    <button type="button" data-calc="0">0</button><button type="button" data-calc=".">.</button><button type="button" class="eq" data-calc="=">=</button>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
