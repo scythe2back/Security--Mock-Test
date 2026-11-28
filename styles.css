@@ -72,6 +72,8 @@ table.pbq{width:100%;border-collapse:collapse;margin:8px 0}
 .intro h1{font-size:28px;margin-bottom:6px}
 .intro ul{padding-left:20px;margin:12px 0}
 .intro li{margin:4px 0}
+.brand::before,.intro h1::before{content:"";display:inline-block;width:1.4em;height:1.4em;margin-right:8px;vertical-align:-.35em;background:url("logo.svg") center/contain no-repeat}
+.intro h1::before{width:1.2em;height:1.2em;vertical-align:-.22em}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0}
 .resume{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:12px 14px;margin:14px 0}
