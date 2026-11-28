@@ -573,8 +573,10 @@ function render(){
 function introHtml(){
   var nb=BANK.filter(function(b){return !b.h;}).length, hb=BANK.filter(function(b){return b.h;}).length, seen=(P.seen||[]).length;
   var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:820px"><div class="card intro">'+
-   '<h1>Security+ SY0-701 practice exams</h1>'+
-   '<p style="color:var(--muted);margin:0">Full-length, randomized practice exams aligned to the SY0-701 objectives. Every exam has '+(N_PBQ+N_MCQ)+' items: '+(N_PBQ-1)+' performance-based questions and 1 hands-on simulation lab first, then '+N_MCQ+' multiple-choice and multiple-answer questions, in '+EXAM_MINUTES+' minutes with a built-in calculator. Questions that say <b>Select TWO</b> or <b>Select THREE</b> need every correct choice.</p>';
+   '<h1>Security+ <span style="white-space:nowrap">SY0-701</span> practice exams</h1>'+
+   '<p class="lead">Full-length, randomized practice exams aligned to the SY0-701 objectives.</p>'+
+   '<ul class="facts">'+[[N_PBQ+N_MCQ,"items per exam"],[EXAM_MINUTES,"minutes, with calculator"],[N_PBQ-1+" + 1","performance-based questions + lab"],[N_MCQ,"multiple-choice questions"]].map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>';}).join("")+'</ul>'+
+   '<p class="note">Performance-based items come first. <b>Select TWO</b> or <b>Select THREE</b> questions need every correct choice.</p>';
   if(P.attempt){
     var pm=P.attempt.exam?modeLabel(P.attempt.exam):"";
     h+='<div class="resume"><b>Attempt in progress</b> ('+esc(pm)+', exam #'+esc(P.attempt.exam?P.attempt.exam.seed:"")+')<div style="font-size:14px;margin-top:2px">'+(P.attempt.done||0)+' of '+(N_PBQ+N_MCQ)+' answered, '+fmt(P.attempt.rem)+' left (the clock is paused while you are away). Last saved '+esc(when(P.attempt.at))+'.</div>'+
@@ -585,12 +587,12 @@ function introHtml(){
     return '<div class="rev"><div class="st">'+tag+'</div><div class="q">'+title+'</div><p class="why">'+desc+'</p><div class="row" style="margin:6px 0 0"><button class="btn'+(warn?" warn":" primary")+'" data-act="startmode" data-mode="'+mode+'">'+(warn?"Click again to discard your saved attempt and start":btn)+'</button></div></div>';
   }
   h+='<div class="modes">';
-  h+=card("normal","Normal mode","Standard exam",'Drawn at random from '+nb+' questions and '+PBQ_POOL.length+' PBQs. Follows the official domain weights and mixes straightforward items with about 17 longer scenario questions, like the real exam.',"Start a normal exam");
-  h+=card("hard","Hard mode","Gauntlet exam",'Drawn from '+hb+' long, deliberately vague scenario questions and '+PBQ_HARD.length+' evidence-based PBQs (logs, rule bases, headers, policies). Close answer choices and many Select TWO items. Results use lower pass bands.',"Start a hard exam");
-  h+=card("list","Tools focus","Hardware and software list exam",'Only questions and PBQs about the official SY0-701 hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start a tools focus exam");
-  h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed multiple-choice practice with the explanation after each answer. Practise by domain, retry what you missed, or focus on your weakest areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Study mode</button><button class="btn" data-act="study-weak">Weak areas</button></div></div>';
+  h+=card("normal","Normal mode","Standard exam",'Official domain weights, like the real exam. Drawn from '+nb+' questions and '+PBQ_POOL.length+' PBQs.',"Start a normal exam");
+  h+=card("hard","Hard mode","Gauntlet exam",'Long, tricky scenarios with close answer choices. Drawn from '+hb+' questions and '+PBQ_HARD.length+' PBQs. Lower pass bands.',"Start a hard exam");
+  h+=card("list","Tools focus","Hardware and software exam",'Only the official hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start a tools focus exam");
+  h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed practice with instant explanations. Pick a domain, retry missed questions or target weak areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Study mode</button><button class="btn" data-act="study-weak">Weak areas</button></div></div>';
   h+='</div><div class="row" style="margin-top:12px"><button class="btn" data-act="progress">Progress charts</button><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
-   '<p class="note">The draw favors questions you have not seen yet ('+seen+' seen so far). Flag any question and return to it from the question list. Results show your score by domain and explain every answer.</p>';
+   '<p class="note">New questions are drawn first ('+seen+' seen so far).</p>';
   h+='<p class="note" id="sync">'+esc(syncNoteText())+'</p></div></div>';
   return h;
 }

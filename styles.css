@@ -199,4 +199,10 @@ table.pbq{width:100%;border-collapse:collapse;margin:8px 0}
   .histlist td:nth-child(5)::before{content:"PBQ ";color:var(--muted)}
   .histlist td:last-child{margin-top:4px}
 }
+/* start page summary */
+.lead{margin:0;font-size:17px;color:var(--muted);max-width:60ch}
+.intro .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,calc(50% - 4px)),1fr));gap:8px;list-style:none;padding:0;margin:16px 0 0}
+.intro .facts li{margin:0;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.facts b{display:block;font:600 22px/1.2 var(--display);color:var(--accent)}
+.facts span{display:block;font-size:13px;color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .5s}}
