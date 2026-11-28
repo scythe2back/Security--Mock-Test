@@ -560,6 +560,10 @@ function render(){
   else if(S.screen==="history") app.innerHTML=historyHtml();
   else if(S.screen==="labs") app.innerHTML=labsHubHtml();
   else if(S.screen==="lab") app.innerHTML=labHtml();
+  else if(S.screen==="setup") app.innerHTML=setupHtml();
+  else if(S.screen==="study") app.innerHTML=studyHtml();
+  else if(S.screen==="studydone") app.innerHTML=studyDoneHtml();
+  else if(S.screen==="progress") app.innerHTML=progressHtml();
   else app.innerHTML=resultsHtml();
   updateBar();
   window.scrollTo(0,0);
@@ -581,14 +585,15 @@ function introHtml(){
   h+=card("normal","Normal mode","Standard exam",'Drawn at random from '+nb+' questions and '+PBQ_POOL.length+' PBQs. Follows the official domain weights and mixes straightforward items with about 17 longer scenario questions, like the real exam.',"Start a normal exam");
   h+=card("hard","Hard mode","Gauntlet exam",'Drawn from '+hb+' long, deliberately vague scenario questions and '+PBQ_HARD.length+' evidence-based PBQs (logs, rule bases, headers, policies). Close answer choices and many Select TWO items. Results use lower pass bands.',"Start a hard exam");
   h+=card("list","Tools focus","Hardware and software list exam",'Only questions and PBQs about the official SY0-701 hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start a tools focus exam");
-  h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
+  h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed multiple-choice practice with the explanation after each answer. Practise by domain, retry what you missed, or focus on your weakest areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Open study mode</button><button class="btn" data-act="study-weak">Practise weak areas</button></div></div>';
+  h+='<div class="row" style="margin-top:12px"><button class="btn" data-act="progress">Progress charts</button><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
    '<p class="note">The draw favors questions you have not seen yet ('+seen+' seen so far). Flag any question and return to it from the question list. Results show your score by domain and explain every answer.</p>';
   h+='<p class="note" id="sync">'+esc(syncNoteText())+'</p></div></div>';
   return h;
 }
 function historyHtml(){
   var H=P.history||[];
-  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button></div>'+
+  var h='<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button><button class="btn" data-act="progress">Progress charts</button></div>'+
    '<h1 style="font-size:26px;margin-bottom:4px">History</h1><p class="note" style="margin:0 0 10px">Your last '+Math.max(H.length,0)+' completed exams (up to 40 are kept). Open one to review every question with your answers and the explanations, or retake the same questions.</p>';
   if(!H.length) return h+'<p>No completed exams yet. Finish an exam and it will appear here.</p></div></div>';
   h+='<div class="tscroll"><table class="hist"><thead><tr><th>Date</th><th>Mode</th><th>Exam</th><th>Questions</th><th>PBQ</th><th></th></tr></thead><tbody>';
@@ -845,6 +850,211 @@ document.getElementById("calc").addEventListener("keydown",function(e){
   else if(k==="%") cPress("PCT");
   else return;
   if(k==="/"||k==="'") e.preventDefault();
+});
+
+/* ---------- study features: study mode, weak-area practice, progress charts ---------- */
+var STUDY=null;
+var SETUP={focus:"all",count:20,level:"any"};
+var PROG_MODE="all";
+
+/* the same option order loadExam uses, so saved answers can be re-scored */
+function correctIdx(seed,b){
+  var idx=shufR(b.o.map(function(_,i){return i;}),rng(hash(seed+":"+b.id)));
+  return b.a.map(function(c){return idx.indexOf(c);});
+}
+function sameSet(a,c){return a.length===c.length&&c.every(function(x){return a.indexOf(x)>-1;});}
+function histQuestions(h){
+  if(!h||!h.exam||!h.ans)return [];
+  return h.exam.mcq.map(function(id){return BANK_MAP[id];}).filter(Boolean).map(function(b,i){
+    var a=h.ans["m"+i]||[];
+    return {b:b,answered:a.length>0,ok:sameSet(a,correctIdx(h.exam.seed,b))};
+  });
+}
+/* most recent result for every question you have actually answered, in exams or study sessions */
+function latestResults(){
+  var m={};
+  function put(id,ok,at){if(!m[id]||at>=m[id].at)m[id]={ok:ok,at:at};}
+  (P.history||[]).forEach(function(h){histQuestions(h).forEach(function(q){if(q.answered)put(q.b.id,q.ok,h.at);});});
+  Object.keys(P.drill||{}).forEach(function(id){if(BANK_MAP[id])put(id,!!P.drill[id][0],P.drill[id][1]);});
+  return m;
+}
+function weakness(){
+  var m=latestResults(), dom={}, missed=[];
+  Object.keys(DOM_NAMES).forEach(function(d){dom[d]={d:d,got:0,tot:0};});
+  Object.keys(m).forEach(function(id){var d=dom[BANK_MAP[id].d];d.tot++;if(m[id].ok)d.got++;else missed.push(id);});
+  var ranked=Object.keys(dom).map(function(k){return dom[k];}).filter(function(d){return d.tot>0;})
+    .sort(function(x,y){return x.got/x.tot-y.got/y.tot;});
+  return {latest:m,missed:missed,ranked:ranked};
+}
+function levelOk(b){return SETUP.level==="any"||(SETUP.level==="hard")===!!b.h;}
+function studyPool(focus,count){
+  var r=Math.random, w=weakness();
+  function ids(test){return BANK.filter(function(b){return levelOk(b)&&test(b);}).map(function(b){return b.id;});}
+  var missed=w.missed.filter(function(id){return levelOk(BANK_MAP[id]);});
+  if(focus==="missed")return shufR(missed,r).slice(0,count);
+  if(focus==="weak"){
+    if(!w.ranked.length)return [];
+    var rank={};w.ranked.forEach(function(d,i){rank[d.d]=i;});
+    /* missed questions first (weakest domains leading), up to 60%, then new questions from the two weakest domains */
+    var m=shufR(missed.slice(),r).sort(function(x,y){return rank[BANK_MAP[x].d]-rank[BANK_MAP[y].d];});
+    var out=m.slice(0,Math.ceil(count*0.6));
+    var weak=w.ranked.slice(0,2).map(function(d){return d.d;});
+    var fresh=shufR(ids(function(b){return weak.indexOf(b.d)>-1&&!w.latest[b.id];}),r);
+    out=out.concat(fresh.slice(0,count-out.length));
+    if(out.length<count)out=out.concat(m.filter(function(id){return out.indexOf(id)<0;}).slice(0,count-out.length));
+    return shufR(out,r);
+  }
+  var all=ids(function(b){return focus==="all"||b.d===focus;});
+  var unseen=shufR(all.filter(function(id){return !w.latest[id];}),r), done=shufR(all.filter(function(id){return !!w.latest[id];}),r);
+  return unseen.concat(done).slice(0,count);
+}
+function startStudy(ids){
+  if(!ids.length)return;
+  var seed=Math.floor(Math.random()*900000)+100000;
+  STUDY={cur:0,q:ids.map(function(id){
+    var b=BANK_MAP[id], idx=shufR(b.o.map(function(_,i){return i;}),rng(hash(seed+":"+id)));
+    return {b:b,o:idx.map(function(i){return b.o[i];}),a:b.a.map(function(c){return idx.indexOf(c);}),w:b.w?idx.map(function(i){return b.w[i];}):null,sel:[],checked:false,ok:false};
+  })};
+  S.screen="study";render();
+}
+function pageHtml(inner){
+  return '<div class="wrap" style="grid-template-columns:1fr;max-width:900px"><div class="card">'+inner+'</div></div>';
+}
+function barRow(label,got,tot){
+  var r=tot?got/tot:0;
+  return '<div class="dom"><span>'+esc(label)+'</span><span class="track"><span class="fill'+(r<0.7?" low":"")+'" style="display:block;width:'+Math.round(100*r)+'%"></span></span><span class="v">'+got+'/'+tot+'</span></div>';
+}
+function setupHtml(){
+  var w=weakness(), pool=studyPool(SETUP.focus,SETUP.count).length;
+  function sel(name,label,opts){
+    return '<label class="field"><span>'+label+'</span><select data-setup="'+name+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(String(SETUP[name])===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>';}).join("")+'</select></label>';
+  }
+  var h='<div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button></div><h1 style="font-size:26px;margin-bottom:4px">Study mode</h1>'+
+    '<p class="note" style="margin:0 0 12px">No timer. Check each answer to see the explanation straight away. Multiple-choice questions only.</p><div class="row">'+
+    sel("focus","Focus",[["all","All domains"],["weak","My weak areas"],["missed","Questions I missed ("+w.missed.length+")"]].concat(Object.keys(DOM_NAMES).map(function(d){return [d,d+" "+DOM_NAMES[d]];})))+
+    sel("count","Questions",[[10,"10"],[20,"20"],[40,"40"]])+
+    sel("level","Difficulty",[["any","Any"],["normal","Normal"],["hard","Hard"]])+'</div>';
+  if(!pool){
+    h+='<p>'+(SETUP.focus==="weak"||SETUP.focus==="missed"?"Nothing to practise here yet. Finish an exam or a study session first, or change the focus or difficulty.":"No questions match this choice. Change the focus or difficulty.")+'</p>';
+  } else if(pool<SETUP.count){
+    h+='<p class="note">Only '+pool+' questions match, so the session will be shorter.</p>';
+  }
+  h+='<div class="row"><button class="btn primary" data-act="study-start"'+(pool?"":" disabled")+'>Start studying</button></div>';
+  if(w.ranked.length){
+    h+='<h2 style="font-size:18px;margin:18px 0 6px">Your accuracy by domain, weakest first</h2><p class="note" style="margin:0 0 6px">Based on your latest answer to each question.</p>'+
+      w.ranked.map(function(d){return barRow(d.d+" "+DOM_NAMES[d.d],d.got,d.tot);}).join("");
+  }
+  return pageHtml(h);
+}
+function studyHtml(){
+  var q=STUDY.q[STUDY.cur], need=q.a.length, last=STUDY.cur===STUDY.q.length-1;
+  var right=STUDY.q.filter(function(x){return x.checked&&x.ok;}).length, done=STUDY.q.filter(function(x){return x.checked;}).length;
+  var h='<div class="qhead"><button class="btn" data-act="study-end">End session</button><span class="qlabel">Question '+(STUDY.cur+1)+' of '+STUDY.q.length+' · '+q.b.d+(q.b.h?" · Hard":"")+' · '+right+'/'+done+' correct</span></div>'+
+    '<p class="qtext">'+esc(q.b.q.replace(/^\(Select (TWO|THREE)\.\)\s*/,""))+(need>1?'<span class="tag">Select '+(need===3?"THREE":"TWO")+'</span>':"")+'</p><div role="group" aria-label="Answer choices">';
+  q.o.forEach(function(o,k){
+    var on=q.sel.indexOf(k)>-1, good=q.a.indexOf(k)>-1, cls=on?" on":"", note="";
+    if(q.checked){
+      cls=good?" right":(on?" wrong":"");
+      if(good)note='<br><span class="good">Correct answer'+(on?", you chose it":"")+'</span>';
+      else if(on)note='<br><span class="badt">Incorrect, you chose this</span>';
+      if(!good&&q.w&&q.w[k])note+='<br><span class="note">'+esc(q.w[k])+'</span>';
+    }
+    h+='<label class="opt'+cls+'"><input type="'+(need>1?"checkbox":"radio")+'" name="study" value="'+k+'"'+(on?" checked":"")+(q.checked?" disabled":"")+'><span class="l">'+LETTERS[k]+'</span><span>'+esc(o)+note+'</span></label>';
+  });
+  h+='</div>';
+  if(q.checked)h+='<div class="rev '+(q.ok?"ok":"bad")+'" role="status"><div class="st">'+(q.ok?"Correct":"Incorrect")+'</div><p>'+esc(q.b.n)+'</p></div>';
+  h+='<div class="footnav"><button class="btn" data-act="study-prev"'+(STUDY.cur?"":" disabled")+'>Previous</button>'+
+    (q.checked?'<button class="btn primary" data-act="'+(last?"study-end":"study-next")+'">'+(last?"Finish":"Next")+'</button>'
+      :'<span><button class="btn" data-act="'+(last?"study-end":"study-next")+'">'+(last?"Finish":"Skip")+'</button> <button class="btn primary" data-act="study-check" id="checkbtn"'+(q.sel.length===need?"":" disabled")+'>Check answer</button></span>')+'</div>';
+  return pageHtml(h);
+}
+function studyDoneHtml(){
+  var done=STUDY.q.filter(function(x){return x.checked;}), right=done.filter(function(x){return x.ok;}).length, wrong=done.length-right;
+  var h='<h1 style="font-size:26px;margin-bottom:4px">Session summary</h1><div class="verdict">'+(done.length?right+' of '+done.length+' correct ('+Math.round(100*right/done.length)+'%)':'No answers checked')+'</div>';
+  Object.keys(DOM_NAMES).forEach(function(d){
+    var l=done.filter(function(x){return x.b.d===d;});
+    if(l.length)h+=barRow(d+" "+DOM_NAMES[d],l.filter(function(x){return x.ok;}).length,l.length);
+  });
+  h+='<div class="row">'+(wrong?'<button class="btn primary" data-act="study-again">Retry the '+wrong+' you missed</button>':'')+'<button class="btn" data-act="study-setup">New session</button><button class="btn" data-act="home">Back to start</button></div>';
+  return pageHtml(h);
+}
+
+/* one small line chart per measure: oldest exam on the left */
+function lineChart(title,pts){
+  var W=320,H=150,L=38,R=44,T=10,B=22, n=pts.length;
+  function x(i){return n===1?(L+W-R)/2:L+8+i*(W-L-R-8)/(n-1);}
+  function y(v){return T+(100-v)*(H-T-B)/100;}
+  var s='<figure class="chart"><figcaption>'+esc(title)+'</figcaption>';
+  if(!n)return s+'<p class="note">No data yet.</p></figure>';
+  var lastp=pts[n-1];
+  s+='<svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="'+esc(title+": "+n+" exams, latest "+lastp.v+"%")+'">';
+  [0,50,100].forEach(function(v){s+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'%</text>';});
+  s+='<text x="'+x(0)+'" y="'+(H-6)+'" text-anchor="middle">'+pts[0].n+'</text>';
+  if(n>1)s+='<text x="'+x(n-1)+'" y="'+(H-6)+'" text-anchor="middle">'+lastp.n+'</text>';
+  if(n>1)s+='<polyline class="ln" points="'+pts.map(function(p,i){return x(i).toFixed(1)+","+y(p.v).toFixed(1);}).join(" ")+'"/>';
+  pts.forEach(function(p,i){
+    var tip=esc(p.tip);
+    s+='<g class="pt" tabindex="0" role="img" aria-label="'+tip+'"><title>'+tip+'</title><circle class="hit" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="10"/><circle class="dot" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="4"/></g>';
+  });
+  s+='<text class="end" x="'+(x(n-1)+9)+'" y="'+(y(lastp.v)+4)+'">'+lastp.v+'%</text>';
+  return s+'</svg></figure>';
+}
+function progressHtml(){
+  var H=(P.history||[]).slice().reverse().filter(function(h){return PROG_MODE==="all"||modeOf(h.exam)===PROG_MODE;});
+  var h='<div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button><button class="btn" data-act="history">History and review</button></div>'+
+    '<h1 style="font-size:26px;margin-bottom:4px">Progress</h1><p class="note" style="margin:0">Multiple-choice score for each completed exam, oldest to newest. Hover or tab to a point for details.</p><div class="seg" role="group" aria-label="Exam mode">'+
+    [["all","All modes"],["normal","Normal"],["hard","Hard"],["list","Tools focus"]].map(function(m){return '<button class="btn'+(PROG_MODE===m[0]?" on":"")+'" data-act="prog-mode" data-m="'+m[0]+'" aria-pressed="'+(PROG_MODE===m[0])+'">'+m[1]+'</button>';}).join("")+'</div>';
+  if(!H.length)return pageHtml(h+'<p>No completed exams in this view yet.</p>');
+  var rows=H.map(function(e,i){
+    var dom={};histQuestions(e).forEach(function(q){var d=dom[q.b.d]||(dom[q.b.d]={got:0,tot:0});d.tot++;if(q.ok)d.got++;});
+    return {n:i+1,e:e,dom:dom,all:e.mcT?{got:e.mc,tot:e.mcT}:null};
+  });
+  function series(pick){
+    return rows.filter(function(r){return pick(r);}).map(function(r){var s=pick(r),v=Math.round(100*s.got/s.tot);
+      return {n:r.n,v:v,tip:"Exam "+r.n+" ("+modeLabel(r.e.exam)+", "+when(r.e.at)+"): "+v+"%, "+s.got+" of "+s.tot};});
+  }
+  h+='<div class="charts">'+lineChart("Overall",series(function(r){return r.all;}))+
+    Object.keys(DOM_NAMES).map(function(d){return lineChart(d+" "+DOM_NAMES[d],series(function(r){return r.dom[d];}));}).join("")+'</div>';
+  function cell(s){return '<td>'+(s?Math.round(100*s.got/s.tot)+'%':'–')+'</td>';}
+  h+='<details><summary>Show as table</summary><div class="tscroll"><table class="hist"><thead><tr><th>Exam</th><th>Date</th><th>Mode</th><th>Overall</th>'+Object.keys(DOM_NAMES).map(function(d){return '<th>'+d+'</th>';}).join("")+'</tr></thead><tbody>'+
+    rows.map(function(r){return '<tr><td>'+r.n+'</td><td>'+esc(when(r.e.at))+'</td><td>'+esc(modeLabel(r.e.exam))+'</td>'+cell(r.all)+Object.keys(DOM_NAMES).map(function(d){return cell(r.dom[d]);}).join("")+'</tr>';}).join("")+'</tbody></table></div></details>';
+  if(H.some(function(e){return !e.ans;}))h+='<p class="note">Some older exams have no saved answers, so they appear in the overall chart only.</p>';
+  return pageHtml(h);
+}
+
+app.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]"); if(!b||b.disabled)return;
+  var a=b.getAttribute("data-act");
+  if(a==="study-setup"){S.screen="setup";render();}
+  else if(a==="study-weak"){SETUP.focus="weak";S.screen="setup";render();}
+  else if(a==="study-start")startStudy(studyPool(SETUP.focus,SETUP.count));
+  else if(a==="study-check"){
+    var q=STUDY.q[STUDY.cur];q.checked=true;q.ok=sameSet(q.sel,q.a);
+    P.drill=P.drill||{};P.drill[q.b.id]=[q.ok?1:0,Date.now()];persist();
+    var y=window.scrollY;render();window.scrollTo(0,y);
+    var nx=document.querySelector(".footnav .primary");if(nx)nx.focus({preventScroll:true});
+  }
+  else if(a==="study-next"){STUDY.cur=Math.min(STUDY.q.length-1,STUDY.cur+1);render();}
+  else if(a==="study-prev"){STUDY.cur=Math.max(0,STUDY.cur-1);render();}
+  else if(a==="study-end"){S.screen="studydone";render();}
+  else if(a==="study-again")startStudy(STUDY.q.filter(function(x){return x.checked&&!x.ok;}).map(function(x){return x.b.id;}));
+  else if(a==="progress"){S.screen="progress";render();}
+  else if(a==="prog-mode"){PROG_MODE=b.getAttribute("data-m");render();}
+});
+app.addEventListener("change",function(e){
+  var t=e.target;
+  if(S.screen==="setup"&&t.hasAttribute("data-setup")){
+    var k=t.getAttribute("data-setup");SETUP[k]=k==="count"?parseInt(t.value,10):t.value;render();
+    var f=document.querySelector('[data-setup="'+k+'"]');if(f)f.focus();
+  } else if(S.screen==="study"&&t.name==="study"){
+    var q=STUDY.q[STUDY.cur], v=parseInt(t.value,10), need=q.a.length;
+    if(q.checked)return;
+    if(need===1)q.sel=[v];
+    else if(t.checked){if(q.sel.length>=need){t.checked=false;return;}q.sel=q.sel.concat([v]);}
+    else q.sel=q.sel.filter(function(x){return x!==v;});
+    Array.prototype.forEach.call(document.querySelectorAll(".opt"),function(l,n){l.classList.toggle("on",q.sel.indexOf(n)>-1);});
+    var c=document.getElementById("checkbtn");if(c)c.disabled=q.sel.length!==need;
+  }
 });
 
 loadLocal();
