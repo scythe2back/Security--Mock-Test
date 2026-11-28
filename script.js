@@ -401,7 +401,7 @@ function termRun(l,st,raw){
       return;
     }
   }
-  st.out.push(cmd.split(/\s+/)[0]+": command not available in this lab, or the arguments are not recognised. Type help.");
+  st.out.push(cmd.split(/\s+/)[0]+": command not available in this lab, or the arguments are not recognized. Type help.");
 }
 (function(){
   var app=document.getElementById("app");
@@ -940,7 +940,7 @@ function setupHtml(){
     sel("count","Questions",[[10,"10"],[20,"20"],[40,"40"]])+
     sel("level","Difficulty",[["any","Any"],["normal","Normal"],["hard","Hard"]])+'</div>';
   if(!pool){
-    h+='<p>'+(SETUP.focus==="weak"||SETUP.focus==="missed"?"Nothing to practise here yet. Finish an exam or a study session first, or change the focus or difficulty.":"No questions match this choice. Change the focus or difficulty.")+'</p>';
+    h+='<p>'+(SETUP.focus==="weak"||SETUP.focus==="missed"?"Nothing to practice here yet. Finish an exam or a study session first, or change the focus or difficulty.":"No questions match this choice. Change the focus or difficulty.")+'</p>';
   } else if(pool<SETUP.count){
     h+='<p class="note">Only '+pool+' questions match, so the session will be shorter.</p>';
   }
@@ -1087,7 +1087,7 @@ function applyTheme(t){
   var b=document.getElementById("themebtn");
   if(b){var d=t==="dark"||(t==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
     b.textContent=(d?"☾ ":"☀ ")+(t==="auto"?"Auto":(t==="dark"?"Dark":"Light"));
-    b.setAttribute("aria-label","Colour theme: "+t+". Click to change.");}
+    b.setAttribute("aria-label","Color theme: "+t+". Click to change.");}
 }
 (function(){
   var b=document.createElement("button");b.id="themebtn";b.type="button";b.className="btn themebtn";

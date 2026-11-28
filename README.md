@@ -51,6 +51,7 @@ Progress is saved in your browser's local storage. Clearing site data removes it
 | `script.js` | App logic |
 | `questions.js` | Encoded question bank (generated, do not edit) |
 | `build-questions.js` | Builds `questions.js` from the question source |
+| `check-questions.js` | Validates the questions during the build |
 | `logo.svg` | Logo and browser tab icon |
 
 ## Editing questions
@@ -65,5 +66,7 @@ The readable question source, `questions.src.js`, is not included in the reposit
    ```
 
 3. Refresh the page.
+
+The build stops, leaving `questions.js` unchanged, if it finds duplicate questions, invalid answer numbers or missing explanations for multiple-choice and lab analysis questions. Less serious gaps are counted as warnings; run `node build-questions.js --warnings` to list them.
 
 The question bank is encoded to discourage casual peeking. This is obfuscation, not security: anyone determined can still read the questions and answers in the browser.

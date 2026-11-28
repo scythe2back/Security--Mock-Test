@@ -11,6 +11,17 @@ const FUNCTIONS = ["buildIR","buildPackets","buildSiem","buildFlows","colField",
 const source = fs.readFileSync(path.join(__dirname, "questions.src.js"), "utf8");
 const stubs = vm.runInNewContext("({" + FUNCTIONS.map(n => n + ":function " + n + "(){}").join(",") + "})");
 const data = vm.runInNewContext(source + "\n;({" + NAMES.join(",") + "})", stubs);
+const { errors, warnings } = require("./check-questions")(data);
+if (warnings.length) {
+  if (process.argv.includes("--warnings")) warnings.forEach(w => console.warn("warning: " + w));
+  else console.warn(warnings.length + " warnings. To list them: node build-questions.js --warnings");
+}
+if (errors.length) {
+  errors.forEach(e => console.error("error: " + e));
+  console.error(errors.length + " errors. questions.js was not changed.");
+  process.exit(1);
+}
+
 // regular expressions and functions are stored as tags that script.js turns back into the real thing
 const json = JSON.stringify(data, (k, v) => {
   if (Object.prototype.toString.call(v) === "[object RegExp]") return { $re: [v.source, v.flags] };
