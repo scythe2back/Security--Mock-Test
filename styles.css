@@ -205,4 +205,8 @@ table.pbq{width:100%;border-collapse:collapse;margin:8px 0}
 .intro .facts li{margin:0;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
 .facts b{display:block;font:600 22px/1.2 var(--display);color:var(--accent)}
 .facts span{display:block;font-size:13px;color:var(--ink)}
+/* centre the page container (exam screens keep their top bar) */
+body:not(:has(.bar)){position:relative;display:flex;flex-direction:column;justify-content:center;min-height:100vh;min-height:100dvh;padding:44px 0}
+body:not(:has(.bar)) #app{width:100%}
+body:not(:has(.bar)) .themebtn{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .5s}}
