@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <title>Security+ practice exams</title>
-  <path fill="#0b6e7f" d="M32 3 57 12v18c0 15.500-10 26.500-25 31C17 56.500 7 45.500 7 30V12Z"/>
-  <path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="m19 32 9 9 17-19"/>
+  <rect width="64" height="64" rx="12" fill="#07100b"/>
+  <rect x="2.500" y="2.500" width="59" height="59" rx="10" fill="none" stroke="#1d3a29" stroke-width="2"/>
+  <!-- shackle -->
+  <path fill="none" stroke="#5ff0a0" stroke-width="4.500" stroke-linecap="round" d="M20 29v-6c0-8 5-13 12-13s12 5 12 13v6"/>
+  <!-- body -->
+  <rect x="13" y="28" width="38" height="27" rx="4" fill="#0d2418" stroke="#5ff0a0" stroke-width="4"/>
+  <!-- terminal prompt as the keyhole -->
+  <path fill="none" stroke="#5ff0a0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="m24 37 6 5-6 5"/>
+  <path fill="none" stroke="#ffb020" stroke-width="4" stroke-linecap="round" d="M34 47h8"/>
 </svg>

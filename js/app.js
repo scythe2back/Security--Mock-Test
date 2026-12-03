@@ -20,6 +20,7 @@ var QB = (function(s){
 var PBQ_POOL=QB.PBQ_POOL, PBQ_EXTRA=QB.PBQ_EXTRA, PBQ_LIST=QB.PBQ_LIST, PBQ_HARD=QB.PBQ_HARD, NETSVG=QB.NETSVG;
 var BANK_RAW=QB.BANK_RAW, BANK_CX=QB.BANK_CX, BANK_LS=QB.BANK_LS, BANK_LX=QB.BANK_LX;
 var HX_W=QB.HX_W, NX_W=QB.NX_W, HX_C=QB.HX_C, HX_L=QB.HX_L, GB_HARD=QB.GB_HARD, GB_CX=QB.GB_CX, GB_LX=QB.GB_LX;
+var IMGS=QB.IMGS, BANK_IMG=QB.BANK_IMG;
 function hsh(s){var h=7;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}return h;}
 function SV(o,s){o.svg=s;return o;}
 
@@ -53,6 +54,20 @@ BANK_LX.forEach(function(r){addQ(r,true,"L");});
 GB_HARD.forEach(function(r,i){addH(r,"H",HX_W[i]);});
 GB_CX.forEach(function(r,i){addH(r,"C",HX_C[i]);});
 GB_LX.forEach(function(r,i){addH(r,"L",HX_L[i]);});
+/* questions that come with a picture: they join the normal and study pools */
+function addI(r){
+  var key="I"+r[0]; bankCnt[key]=(bankCnt[key]||0)+1; var c=bankCnt[key];
+  var id="I"+r[0]+"-"+(c<10?"00":(c<100?"0":""))+c;
+  var a=Array.isArray(r[3])?r[3]:r[2].slice(0,r[3]).map(function(_,i){return i;});
+  var b={id:id,d:r[0],q:r[1],o:r[2],a:a,n:r[4],x:0,t:0,h:0,img:r[5]};
+  BANK.push(b); BANK_MAP[id]=b;
+}
+BANK_IMG.forEach(addI);
+function picHtml(svg){return svg?'<div class="qimg">'+svg+'</div>':"";}
+/* a picture wider than the screen scrolls sideways; tell the reader */
+function markPan(root){Array.prototype.forEach.call((root||document).querySelectorAll(".qimg"),function(d){d.classList.toggle("pan",d.scrollWidth>d.clientWidth+2);});}
+document.addEventListener("toggle",function(e){if(e.target&&e.target.tagName==="DETAILS")markPan(e.target);},true);
+window.addEventListener("resize",function(){markPan();});
 var QUOTA = {D1:10,D2:19,D3:15,D4:24,D5:17};
 /* how many of each domain's questions are drawn from the longer scenario-style set in normal mode (17 per exam) */
 var CXQ = {D1:2,D2:4,D3:3,D4:5,D5:3};
@@ -144,7 +159,7 @@ function loadExam(spec){
   MCQ=spec.mcq.map(function(id){
     var b=BANK_MAP[id]; if(!b) return null;
     var r=rng(hash(spec.seed+":"+id)), idx=shufR(b.o.map(function(_,i){return i;}),r);
-    return [b.d,b.q,idx.map(function(i){return b.o[i];}),b.a.map(function(c){return idx.indexOf(c);}).sort(function(x,y){return x-y;}),b.n,b.id,b.w?idx.map(function(i){return b.w[i];}):null];
+    return [b.d,b.q,idx.map(function(i){return b.o[i];}),b.a.map(function(c){return idx.indexOf(c);}).sort(function(x,y){return x-y;}),b.n,b.id,b.w?idx.map(function(i){return b.w[i];}):null,b.img?IMGS[b.img]:null];
   }).filter(Boolean);
   items=[];
   PBQ.forEach(function(p,i){items.push({t:"pbq",i:i,label:"P"+(i+1)});});
@@ -568,12 +583,13 @@ function render(){
   updateBar();
   var nav=document.getElementById("nav"), cur=nav&&nav.querySelector(".nb.cur");
   if(cur)nav.scrollTop=Math.max(0,cur.offsetTop-nav.offsetTop-nav.clientHeight/2);
+  markPan();
   window.scrollTo(0,0);
 }
 function introHtml(){
   var nb=BANK.filter(function(b){return !b.h;}).length, hb=BANK.filter(function(b){return b.h;}).length, seen=(P.seen||[]).length;
-  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:820px"><div class="card intro">'+
-   '<h1>Security+ <span style="white-space:nowrap">SY0-701</span> practice exams</h1>'+
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:1040px"><div class="card intro">'+
+   '<h1>Security+ <span class="hl">SY0-701</span> practice exams</h1>'+
    '<p class="lead">Full-length, randomized practice exams aligned to the SY0-701 objectives.</p>'+
    '<ul class="facts">'+[[N_PBQ+N_MCQ,"items per exam"],[EXAM_MINUTES,"minutes, with calculator"],[N_PBQ-1+" + 1","performance-based questions + lab"],[N_MCQ,"multiple-choice questions"]].map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>';}).join("")+'</ul>'+
    '<p class="note">Performance-based items come first. <b>Select TWO</b> or <b>Select THREE</b> questions need every correct choice.</p>';
@@ -589,11 +605,10 @@ function introHtml(){
   h+='<div class="modes">';
   h+=card("normal","Normal mode","Standard exam",'Official domain weights, like the real exam. Drawn from '+nb+' questions and '+PBQ_POOL.length+' PBQs.',"Start a normal exam");
   h+=card("hard","Hard mode","Gauntlet exam",'Long, tricky scenarios with close answer choices. Drawn from '+hb+' questions and '+PBQ_HARD.length+' PBQs. Lower pass bands.',"Start a hard exam");
-  h+=card("list","Tools focus","Hardware and software exam",'Only the official hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start a tools focus exam");
+  h+=card("list","Tools focus","Hardware and software exam",'Only the official hardware and software list, such as Nmap, Wireshark, SIEM, MDM and VPN.',"Start tools exam");
   h+='<div class="rev"><div class="st">Study</div><div class="q">Study mode and weak-area practice</div><p class="why">Untimed practice with instant explanations. Pick a domain, retry missed questions or target weak areas.</p><div class="row" style="margin:6px 0 0"><button class="btn primary" data-act="study-setup">Study mode</button><button class="btn" data-act="study-weak">Weak areas</button></div></div>';
   h+='</div><div class="row" style="margin-top:12px"><button class="btn" data-act="progress">Progress charts</button><button class="btn" data-act="labs">Simulation labs</button><button class="btn" data-act="history">History and review'+((P.history&&P.history.length)?' ('+P.history.length+')':'')+'</button></div>'+
-   '<p class="note">New questions are drawn first ('+seen+' seen so far).</p>';
-  h+='<p class="note" id="sync">'+esc(syncNoteText())+'</p></div></div>';
+   '<p class="note">New questions are drawn first ('+seen+' seen so far). <span id="sync">'+esc(syncNoteText())+'</span></p></div></div>';
   return h;
 }
 function historyHtml(){
@@ -653,7 +668,7 @@ function questionHtml(){
   } else if(it.t==="mcq"){
     var m=MCQ[it.i], multi=m[3].length>1, a=getAns(it)||[];
     var q=m[1].replace(/^\(Select (TWO|THREE)\.\)\s*/,"");
-    h+='<p class="qtext">'+esc(q)+(multi?'<span class="tag">Select '+(m[3].length===3?"THREE":"TWO")+'</span>':"")+'</p><div role="group" aria-label="Answer choices">';
+    h+='<p class="qtext">'+esc(q)+(multi?'<span class="tag">Select '+(m[3].length===3?"THREE":"TWO")+'</span>':"")+'</p>'+picHtml(m[7])+'<div role="group" aria-label="Answer choices">';
     m[2].forEach(function(o,k){
       var on=a.indexOf(k)>-1;
       h+='<label class="opt'+(on?" on":"")+'"><input type="'+(multi?"checkbox":"radio")+'" name="mc" value="'+k+'"'+(on?" checked":"")+'><span class="l">'+LETTERS[k]+'</span><span>'+esc(o)+'</span></label>';
@@ -696,8 +711,8 @@ function resultsHtml(){
   PBQ.forEach(function(p,i){var s=pbqScore(i);pbqRows+='<div class="dom"><span>PBQ '+(i+1)+': '+esc(p.title)+'</span><span class="track"><span class="fill'+(s.got/s.tot<0.7?" low":"")+'" style="display:block;width:'+Math.round(100*s.got/s.tot)+'%"></span></span><span class="v">'+s.got+'/'+s.tot+'</span></div>';});
   pbqRows+=labRowHtml();
   var pct=Math.round(100*mc/MCQ.length), ppct=Math.round(100*pg/PBQ_TOTAL), all=Math.round(100*(mc+pg)/(MCQ.length+PBQ_TOTAL));
-  var hb=HARDM()?[75,60]:[84,70];var verdict=pct>=hb[0]?"Likely exam-ready":(pct>=hb[1]?"Close: review the weaker domains":"Needs more study before testing");
-  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button>'+(S.fromHist?'<button class="btn" data-act="history">Back to history</button>':'')+'</div><h1 style="font-size:26px">Results</h1><p class="note" style="margin:0 0 4px">Exam #'+(EXAM?EXAM.seed:"")+' · '+modeName()+'</p><div class="verdict">'+verdict+'</div>'+
+  var hb=HARDM()?[75,60]:[84,70];var verdict=pct>=hb[0]?"Likely exam-ready":(pct>=hb[1]?"Close: review the weaker domains":"Needs more study before testing");var stamp=pct>=hb[0]?["Access granted","ok"]:(pct>=hb[1]?["Partial access","mid"]:["Access denied","bad"]);
+  var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:900px"><div class="card"><div class="seg" style="margin-top:0"><button class="btn" data-act="home">Back to start</button>'+(S.fromHist?'<button class="btn" data-act="history">Back to history</button>':'')+'</div><h1 style="font-size:26px">Results</h1><p class="note" style="margin:0 0 4px">Exam #'+(EXAM?EXAM.seed:"")+' · '+modeName()+'</p><div class="stamp s-'+stamp[1]+'">'+stamp[0]+'</div><div class="verdict">'+verdict+'</div>'+
    '<p style="color:var(--muted);margin:0">The real exam is scored 100 to 900 with 750 to pass. That scale is not a percentage, so this label is a guide based on your multiple-choice score ('+(HARDM()?"75% and up, 60 to 74%, below 60%; the bands are lower because hard mode is intentionally harder than the real exam":"84% and up, 70 to 83%, below 70%")+').'+(ppct<70?' Your performance-based score is under 70%, so spend extra time on those question types.':'')+'</p>'+
    '<div class="stats"><div class="stat"><div class="n">'+mc+'/'+MCQ.length+'</div><div class="t">Multiple choice ('+pct+'%)</div></div>'+
    '<div class="stat"><div class="n">'+pg+'/'+PBQ_TOTAL+'</div><div class="t">PBQ selections ('+ppct+'%)</div></div>'+
@@ -777,7 +792,7 @@ app.addEventListener("click",function(e){
   else if(a==="back"){S.screen="exam";syncAttempt();render();}
   else if(a==="submit") submit();
   else if(a==="calc") toggleCalc();
-  else if(a==="filter"){S.filter=b.getAttribute("data-f");render();}
+  else if(a==="filter"){S.filter=b.getAttribute("data-f");render();var rt=document.getElementById("rvtools");if(rt)rt.scrollIntoView({block:"start"});}
 });
 app.addEventListener("change",function(e){
   var it=items[S.cur], t=e.target;
@@ -955,7 +970,7 @@ function studyHtml(){
   var q=STUDY.q[STUDY.cur], need=q.a.length, last=STUDY.cur===STUDY.q.length-1;
   var right=STUDY.q.filter(function(x){return x.checked&&x.ok;}).length, done=STUDY.q.filter(function(x){return x.checked;}).length;
   var h='<div class="qhead"><button class="btn" data-act="study-end">End session</button><span class="qlabel">Question '+(STUDY.cur+1)+' of '+STUDY.q.length+' · '+q.b.d+(q.b.h?" · Hard":"")+' · '+right+'/'+done+' correct</span></div>'+
-    '<p class="qtext">'+esc(q.b.q.replace(/^\(Select (TWO|THREE)\.\)\s*/,""))+(need>1?'<span class="tag">Select '+(need===3?"THREE":"TWO")+'</span>':"")+'</p><div role="group" aria-label="Answer choices">';
+    '<p class="qtext">'+esc(q.b.q.replace(/^\(Select (TWO|THREE)\.\)\s*/,""))+(need>1?'<span class="tag">Select '+(need===3?"THREE":"TWO")+'</span>':"")+'</p>'+picHtml(q.b.img?IMGS[q.b.img]:null)+'<div role="group" aria-label="Answer choices">';
   q.o.forEach(function(o,k){
     var on=q.sel.indexOf(k)>-1, good=q.a.indexOf(k)>-1, cls=on?" on":"", note="";
     if(q.checked){
@@ -1043,6 +1058,8 @@ app.addEventListener("click",function(e){
   else if(a==="study-prev"){STUDY.cur=Math.max(0,STUDY.cur-1);render();}
   else if(a==="study-end"){S.screen="studydone";render();}
   else if(a==="study-again")startStudy(STUDY.q.filter(function(x){return x.checked&&!x.ok;}).map(function(x){return x.b.id;}));
+  else if(a==="rv-jump"){var t=document.getElementById(b.getAttribute("data-to"));if(t){if(t.tagName==="DETAILS")t.open=true;t.scrollIntoView({block:"start"});}}
+  else if(a==="rv-open"||a==="rv-close"){Array.prototype.forEach.call(document.querySelectorAll("details.rv"),function(d){d.open=a==="rv-open";});}
   else if(a==="progress"){S.screen="progress";render();}
   else if(a==="prog-mode"){PROG_MODE=b.getAttribute("data-m");render();}
 });
@@ -1095,55 +1112,62 @@ function applyTheme(t){
   document.body.appendChild(b);applyTheme(getTheme());
 })();
 function reviewSection(){
-  var f=S.filter||"all", nm=0, nmk=0, shown=0, h="";
-  MCQ.forEach(function(m,i){if(!mcqCorrect(i))nm++;if(S.flags["m"+i])nmk++;});
-  PBQ.forEach(function(p,i){var q=pbqScore(i);if(q.got<q.tot)nm++;if(S.flags["p"+i])nmk++;});
-  if(EXAM&&EXAM.lab&&LABMAP[EXAM.lab]){var ls=examLabScore();if(ls.got<ls.total)nm++;if(S.flags.l0)nmk++;}
+  var f=S.filter||"all", nm=0, nmk=0, shown=0, stat=[];
+  items.forEach(function(it){
+    var st;
+    if(it.t==="mcq")st=mcqCorrect(it.i)?"ok":"bad";
+    else if(it.t==="pbq"){var q=pbqScore(it.i);st=q.got===q.tot?"ok":(q.got?"part":"bad");}
+    else{var ls=examLabScore();st=ls.got===ls.total?"ok":(ls.got?"part":"bad");}
+    stat.push(st);
+    if(st!=="ok")nm++;
+    if(S.flags[key(it)])nmk++;
+  });
+  var word={ok:"correct",part:"partly correct",bad:"missed"};
+  var map='<div class="rmap" role="group" aria-label="Jump to an item">'+items.map(function(it,n){
+    var id=it.t==="mcq"?"rv-m"+it.i:(it.t==="pbq"?"rv-p"+it.i:"rv-l0"), fl=!!S.flags[key(it)];
+    return '<button class="rm '+stat[n]+(fl?" flag":"")+'" data-act="rv-jump" data-to="'+id+'" aria-label="Item '+esc(it.label)+', '+word[stat[n]]+(fl?", flagged":"")+'">'+esc(it.label)+'</button>';
+  }).join("")+'</div><p class="legend rlegend"><span class="dotk ok"></span>Correct<span class="dotk part"></span>Partly correct<span class="dotk bad"></span>Missed<span class="dotk flag"></span>Flagged</p>';
   function tab(k,label){return '<button class="btn'+(f===k?" on":"")+'" data-act="filter" data-f="'+k+'" aria-pressed="'+(f===k)+'">'+label+'</button>';}
-  h+='<div class="seg" role="group" aria-label="Filter answers">'+tab("all","All answers")+tab("missed","Missed ("+nm+")")+tab("marked","Marked ("+nmk+")")+'<button class="btn" data-act="startnew2" style="margin-left:auto">Retake exam</button></div>';
-  h+='<p class="note" style="margin:4px 0 10px">Every item below is explained, whether you got it right or wrong. Marked shows the items you flagged during the exam.</p>';
-  var body="";
+  var h='<h2 class="rvh">Review your answers</h2>'+map+
+    '<div class="seg" id="rvtools" role="group" aria-label="Filter answers">'+tab("all","All answers")+tab("missed","Missed ("+nm+")")+tab("marked","Marked ("+nmk+")")+
+    '<button class="btn" data-act="rv-open">Expand all</button><button class="btn" data-act="rv-close">Collapse all</button><button class="btn" data-act="startnew2" style="margin-left:auto">Retake exam</button></div>'+
+    '<p class="note" style="margin:4px 0 10px">Every item is explained, right or wrong. Items you missed are open; tap any item to open or close it.</p>';
+  var pb="", mc="";
   PBQ.forEach(function(p,i){
     var flg=!!S.flags["p"+i]; if(f==="marked"&&!flg)return;
-    var a=S.ans["p"+i]||[], k=0, bad=0, lines="";
+    var a=S.ans["p"+i]||[], k=0, got=0, tot=0, rows="";
     p.rows.forEach(function(r){r.sels.forEach(function(sl){
-      var ok=String(a[k])===String(sl.ans);
-      if(!ok)bad++;
+      var blank=(a[k]===undefined||a[k]===""||a[k]===null), ok=String(a[k])===String(sl.ans);
+      tot++; if(ok)got++;
       if(f!=="missed"||!ok){
-        var mine=(a[k]===undefined||a[k]===""||a[k]===null)?"No answer":sl.opts[a[k]];
-        var why=sl.why||('The scenario matches "'+sl.opts[sl.ans]+'" best; the other choices describe different concepts or do not fit the details given.');
-        lines+='<p><b>'+esc(r.label+(sl.name?" ("+sl.name+")":""))+':</b> '+(ok?'<span class="good">Correct</span> '+esc(sl.opts[sl.ans]):'<span class="badt">Incorrect</span> you chose '+esc(mine)+'; correct is '+esc(sl.opts[sl.ans]))+'<br><span class="why"><b>Why:</b> '+esc(why)+'</span></p>';
+        rows+='<tr class="'+(ok?"ok":"bad")+'"><td data-label="Item">'+esc(r.label+(sl.name?" ("+sl.name+")":""))+(sl.why?'<span class="rwhy">'+esc(sl.why)+'</span>':'')+'</td>'+
+          '<td data-label="Your answer"><span class="'+(ok?"good":"badt")+'">'+(ok?"&#10003; ":"&#10007; ")+'</span>'+esc(blank?"No answer":sl.opts[a[k]])+'</td>'+
+          '<td data-label="Correct answer">'+(ok?'<span class="note" style="margin:0">same</span>':'<b>'+esc(sl.opts[sl.ans])+'</b>')+'</td></tr>';
       }
       k++;
     });});
-    if(lines){shown++;body+='<div class="rev '+(bad?"bad":"ok")+'"><div class="st">PBQ '+(i+1)+(flg?'<span class="mk">Marked</span>':'')+'</div><div class="q">'+esc(p.title)+'</div>'+lines+'</div>';}
+    if(!rows)return;
+    shown++;
+    pb+='<details class="rev rv '+(got===tot?"ok":(got?"part":"bad"))+'" id="rv-p'+i+'"'+(got<tot?" open":"")+'><summary><span class="rvst">PBQ '+(i+1)+' &middot; '+got+'/'+tot+'</span>'+(flg?'<span class="mk">Marked</span>':'')+'<span class="rvq">'+esc(p.title)+'</span></summary>'+
+      '<div class="tscroll"><table class="rtable"><thead><tr><th>Item</th><th>Your answer</th><th>Correct answer</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   });
-  var lr=labReviewHtml(); if(lr){shown++;body+=lr;}
+  var lr=labReviewHtml(); if(lr){shown++;pb+=lr.replace('<div class="rev ','<div id="rv-l0" class="rev rv ');}
   MCQ.forEach(function(m,i){
     var ok=mcqCorrect(i), flg=!!S.flags["m"+i];
     if(f==="missed"&&ok)return; if(f==="marked"&&!flg)return;
     var a=S.ans["m"+i]||[];
-    var picked=function(x){return a.indexOf(x)>-1?' <span class="note" style="margin:0">(you chose this)</span>':'';};
-    var cor="",inc="";
-    m[2].forEach(function(o,x){
-      var isC=m[3].indexOf(x)>-1;
-      if(isC)cor+='<p><b>'+LETTERS[x]+'. '+esc(o)+'</b>'+picked(x)+'</p>';
-      else inc+='<p><b>'+LETTERS[x]+'. '+esc(o)+'</b>'+picked(x)+(m[6]&&m[6][x]?'<br><span class="why">'+esc(m[6][x])+'</span>':'')+'</p>';
-    });
+    var opts=m[2].map(function(o,x){
+      var isC=m[3].indexOf(x)>-1, sel=a.indexOf(x)>-1, cls="o-plain", tag="";
+      if(isC){cls="o-right";tag=sel?"&#10003; Correct, and you chose it":(a.length?"&#10003; Correct answer, you missed it":"&#10003; Correct answer");}
+      else if(sel){cls="o-wrong";tag="&#10007; Your answer";}
+      var why=(!isC&&m[6]&&m[6][x])?'<span class="rwhy">'+esc(m[6][x])+'</span>':"";
+      return '<li class="'+cls+'"><b class="l">'+LETTERS[x]+'</b><span>'+esc(o)+(tag?'<span class="otag">'+tag+'</span>':"")+why+'</span></li>';
+    }).join("");
     shown++;
-    var stat='Question '+(i+1)+' · '+m[0]+' · '+(ok?"Correct":(a.length?"Incorrect":"Unanswered"))+(flg?'<span class="mk">Marked</span>':'');
-    if(m[6]){
-      body+='<div class="rev '+(ok?"ok":"bad")+'"><div class="st">'+stat+'</div><div class="q">'+esc(m[1])+'</div>'+
-        '<p class="why"><b>The answer:</b></p>'+cor+'<p class="why">'+esc(m[4])+'</p><p class="why"><b>The incorrect answers:</b></p>'+inc+'</div>';
-    } else {
-      var opts=m[2].map(function(o,x){
-        var isC=m[3].indexOf(x)>-1, sel=a.indexOf(x)>-1;
-        var tag=isC?(sel?'<span class="good">Correct, and you chose it</span>':'<span class="good">Correct answer'+(a.length?', you did not choose it':'')+'</span>'):(sel?'<span class="badt">Incorrect, you chose this</span>':'<span class="note" style="margin:0">Incorrect, not chosen</span>');
-        return '<li><b>'+LETTERS[x]+'.</b> '+esc(o)+'<br>'+tag+'</li>';
-      }).join("");
-      body+='<div class="rev '+(ok?"ok":"bad")+'"><div class="st">'+stat+'</div><div class="q">'+esc(m[1])+'</div><ul class="ropts">'+opts+'</ul><p class="why"><b>Explanation:</b> '+esc(m[4])+'</p></div>';
-    }
+    mc+='<details class="rev rv '+(ok?"ok":"bad")+'" id="rv-m'+i+'"'+(ok?"":" open")+'><summary><span class="rvst">Q'+(i+1)+' &middot; '+m[0]+' &middot; '+(ok?"Correct":(a.length?"Incorrect":"Unanswered"))+'</span>'+(flg?'<span class="mk">Marked</span>':'')+'<span class="rvq">'+esc(m[1])+'</span></summary>'+
+      picHtml(m[7])+'<ul class="rvopts">'+opts+'</ul><p class="rvwhy"><b>Why:</b> '+esc(m[4])+'</p></details>';
   });
+  var body=(pb?'<h3 class="rvh2">Performance-based</h3>'+pb:"")+(mc?'<h3 class="rvh2">Multiple choice</h3>'+mc:"");
   if(!shown)body='<p style="color:var(--muted)">'+(f==="marked"?"You did not mark any questions during this exam.":"Nothing to show here. You answered everything correctly.")+'</p>';
   return h+body;
 }

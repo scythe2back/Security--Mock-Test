@@ -1,0 +1,8 @@
+{
+  "name": "security-plus-practice-exams",
+  "private": true,
+  "description": "Security+ SY0-701 practice exams that run in the browser.",
+  "scripts": {
+    "build": "node tools/build-questions.js"
+  }
+}

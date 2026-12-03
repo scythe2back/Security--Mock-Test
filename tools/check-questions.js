@@ -1,4 +1,4 @@
-// Validates the question data before build-questions.js writes questions.js.
+// Validates the question data before tools/build-questions.js writes js/questions.js.
 // Errors stop the build. Warnings are reported but do not.
 "use strict";
 
@@ -26,7 +26,8 @@ module.exports = function checkQuestions(data) {
   /* ---------- multiple-choice questions: [domain, question, options, answer, explanation] ---------- */
   const seen = new Map(), ids = new Map(), counts = {};
   const hardBanks = ["GB_HARD", "GB_CX", "GB_LX"];
-  for (const bank of ["BANK_RAW", "BANK_CX", "BANK_LS", "BANK_LX", ...hardBanks]) {
+  const usedImages = new Set();
+  for (const bank of ["BANK_RAW", "BANK_CX", "BANK_LS", "BANK_LX", "BANK_IMG", ...hardBanks]) {
     const hard = hardBanks.includes(bank);
     data[bank].forEach((row, i) => {
       const [domain, question, opts, answer, why] = row;
@@ -34,6 +35,10 @@ module.exports = function checkQuestions(data) {
       if (!DOMAINS.includes(domain)) errors.push(where + ": unknown domain " + JSON.stringify(domain));
       if (!text(question)) errors.push(where + ": question text is missing");
       if (!text(why)) errors.push(where + ": explanation is missing");
+      if (bank === "BANK_IMG") {
+        if (!text(row[5]) || !data.IMGS[row[5]]) errors.push(where + ": picture " + JSON.stringify(row[5]) + " does not exist");
+        else usedImages.add(row[5]);
+      }
 
       // the answer is either a list of option numbers, or a count meaning "the first N options"
       let correct = [];
@@ -59,15 +64,20 @@ module.exports = function checkQuestions(data) {
       else if (first.hard === hard) errors.push(where + ": duplicate of " + first.where);
       else warnings.push(where + ": also in the other difficulty as " + first.where);
 
-      // rebuild the ids script.js assigns, to match them with the per-option explanations
+      // rebuild the ids js/app.js assigns, to match them with the per-option explanations
       const tag = /_L/.test(bank) ? "L" : "";
-      if (!hard) {
+      if (!hard && bank !== "BANK_IMG") {
         const group = tag + domain + (/_(CX|LX)$/.test(bank) ? "x" : "r");
         counts[group] = (counts[group] || 0) + 1;
         const n = String(counts[group]).padStart(3, "0");
         ids.set(tag + domain + (group.endsWith("x") ? "-X" : "-") + n, { where, wrong: opts.length - correct.length });
       }
     });
+  }
+
+  for (const [name, svg] of Object.entries(data.IMGS)) {
+    if (!/^<svg[^>]*aria-label='[^']+'/.test(svg)) errors.push("Picture \"" + name + "\": needs an <svg> with a description (aria-label)");
+    if (!usedImages.has(name)) warnings.push("Picture \"" + name + "\" is not used by any question");
   }
 
   /* ---------- per-option explanations: one for each wrong option ---------- */

@@ -1,4 +1,4 @@
-# <img src="logo.svg" alt="" width="28"> Security+ SY0-701 Practice Exams
+# <img src="img/logo.svg" alt="" width="28"> Security+ SY0-701 Practice Exams
 
 Full-length, randomized practice exams for CompTIA Security+ (SY0-701) that run in your browser. Plain HTML, CSS and JavaScript, with nothing to install.
 
@@ -16,6 +16,7 @@ Each exam has 90 items and a 90-minute timer: 4 performance-based questions (PBQ
 | Hard | Long scenarios with close answer choices, drawn from 224 questions and 14 PBQs |
 | Tools focus | Questions about the official hardware and software list, such as Nmap, Wireshark and SIEM |
 
+- Picture questions: network diagrams, logs, scan results, tables and charts to interpret, mixed into normal exams and study mode
 - Questions you have not seen are drawn first
 - Flag questions, jump between them and review before submitting
 - Built-in calculator
@@ -44,29 +45,30 @@ Progress is saved in your browser's local storage. Clearing site data removes it
 
 ## Project structure
 
-| File | Purpose |
-|---|---|
-| `index.html` | Page markup and calculator |
-| `styles.css` | Styles and themes |
-| `script.js` | App logic |
-| `questions.js` | Encoded question bank (generated, do not edit) |
-| `build-questions.js` | Builds `questions.js` from the question source |
-| `check-questions.js` | Validates the questions during the build |
-| `logo.svg` | Logo and browser tab icon |
+```
+index.html            page markup and calculator
+css/styles.css        styles and themes
+js/app.js             app logic
+js/questions.js       encoded question bank (generated, do not edit)
+img/logo.svg          logo and browser tab icon
+tools/                build and validation scripts
+data/                 readable question and picture source (not in the repository)
+package.json          defines the build command
+```
 
 ## Editing questions
 
-The readable question source, `questions.src.js`, is not included in the repository. If you have it:
+The readable question source (`data/questions.src.js`, and `data/pictures.src.js` for the picture questions) is not included in the repository. If you have it:
 
-1. Edit `questions.src.js`.
+1. Edit the files in `data/`.
 2. With [Node.js](https://nodejs.org) installed, run:
 
    ```sh
-   node build-questions.js
+   npm run build
    ```
 
 3. Refresh the page.
 
-The build stops, leaving `questions.js` unchanged, if it finds duplicate questions, invalid answer numbers or missing explanations for multiple-choice and lab analysis questions. Less serious gaps are counted as warnings; run `node build-questions.js --warnings` to list them.
+The build stops, leaving `js/questions.js` unchanged, if it finds duplicate questions, invalid answer numbers or missing explanations for multiple-choice and lab analysis questions. Less serious gaps are counted as warnings; run `npm run build -- --warnings` to list them.
 
 The question bank is encoded to discourage casual peeking. This is obfuscation, not security: anyone determined can still read the questions and answers in the browser.
