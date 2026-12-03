@@ -64,11 +64,11 @@ The readable question source (`data/questions.src.js`, and `data/pictures.src.js
 2. With [Node.js](https://nodejs.org) installed, run:
 
    ```sh
-   npm run build
+   npm run build:questions
    ```
 
 3. Refresh the page.
 
-The build stops, leaving `js/questions.js` unchanged, if it finds duplicate questions, invalid answer numbers or missing explanations for multiple-choice and lab analysis questions. Less serious gaps are counted as warnings; run `npm run build -- --warnings` to list them.
+The build stops, leaving `js/questions.js` unchanged, if it finds duplicate questions, invalid answer numbers or missing explanations for multiple-choice and lab analysis questions. Less serious gaps are counted as warnings; run `npm run build:questions -- --warnings` to list them.
 
 The question bank is encoded to discourage casual peeking. This is obfuscation, not security: anyone determined can still read the questions and answers in the browser.

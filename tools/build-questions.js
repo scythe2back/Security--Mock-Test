@@ -1,4 +1,4 @@
-// Encodes the files in data/ into js/questions.js. Run after editing questions:  npm run build
+// Encodes the files in data/ into js/questions.js. Run after editing questions:  npm run build:questions
 // This is obfuscation, not encryption: it only stops casual reading in developer tools.
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -16,7 +16,7 @@ const data = vm.runInNewContext(source + "\n;({" + NAMES.join(",") + "})", stubs
 const { errors, warnings } = require("./check-questions")(data);
 if (warnings.length) {
   if (process.argv.includes("--warnings")) warnings.forEach(w => console.warn("warning: " + w));
-  else console.warn(warnings.length + " warnings. To list them: npm run build -- --warnings");
+  else console.warn(warnings.length + " warnings. To list them: npm run build:questions -- --warnings");
 }
 if (errors.length) {
   errors.forEach(e => console.error("error: " + e));

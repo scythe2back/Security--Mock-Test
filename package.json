@@ -3,6 +3,6 @@
   "private": true,
   "description": "Security+ SY0-701 practice exams that run in the browser.",
   "scripts": {
-    "build": "node tools/build-questions.js"
+    "build:questions": "node tools/build-questions.js"
   }
 }
