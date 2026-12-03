@@ -589,7 +589,7 @@ function render(){
 function introHtml(){
   var nb=BANK.filter(function(b){return !b.h;}).length, hb=BANK.filter(function(b){return b.h;}).length, seen=(P.seen||[]).length;
   var h='<div class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:1040px"><div class="card intro">'+
-   '<h1>Security+ <span class="hl">SY0-701</span> practice exams</h1>'+
+   '<h1>Security+ <span class="hl">SY0-701</span> Practice Exams</h1>'+
    '<p class="lead">Full-length, randomized practice exams aligned to the SY0-701 objectives.</p>'+
    '<ul class="facts">'+[[N_PBQ+N_MCQ,"items per exam"],[EXAM_MINUTES,"minutes, with calculator"],[N_PBQ-1+" + 1","performance-based questions + lab"],[N_MCQ,"multiple-choice questions"]].map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>';}).join("")+'</ul>'+
    '<p class="note">Performance-based items come first. <b>Select TWO</b> or <b>Select THREE</b> questions need every correct choice.</p>';
